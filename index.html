@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz SQL – 100 pytań</title>
+  <style>
+    :root{
+      --bg:#f4f6f8;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --accent:#2563eb;
+      --border:#d1d5db;
+      --good:#15803d;
+      --bad:#b91c1c;
+    }
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap{
+      max-width:900px;
+      margin:0 auto;
+      padding:24px;
+    }
+    h1{
+      margin:0 0 8px;
+      font-size:32px;
+    }
+    .sub{
+      margin:0 0 20px;
+      color:var(--muted);
+    }
+    .topbar{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin:18px 0 24px;
+      align-items:center;
+    }
+    button{
+      border:none;
+      background:var(--accent);
+      color:white;
+      padding:12px 18px;
+      border-radius:10px;
+      font-size:16px;
+      cursor:pointer;
+    }
+    button:hover{opacity:.93}
+    button.secondary{
+      background:#334155;
+    }
+    .stats{
+      font-size:18px;
+      font-weight:bold;
+      padding:10px 14px;
+      background:#e5eefc;
+      border-radius:10px;
+    }
+    .question{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:18px;
+      box-shadow:0 2px 8px rgba(0,0,0,.04);
+    }
+    .qtitle{
+      font-size:20px;
+      font-weight:700;
+      margin:0 0 14px;
+      line-height:1.45;
+    }
+    .options{
+      display:grid;
+      gap:8px;
+      margin-top:8px;
+    }
+    label.opt{
+      display:block;
+      padding:10px 12px;
+      border:1px solid #e5e7eb;
+      border-radius:10px;
+      cursor:pointer;
+      background:#fafafa;
+    }
+    label.opt:hover{ background:#f3f4f6; }
+    input[type="radio"]{ margin-right:10px; }
+    .feedback{
+      margin-top:14px;
+      font-weight:bold;
+      display:none;
+      white-space:pre-wrap;
+    }
+    .feedback.good{ color:var(--good); }
+    .feedback.bad{ color:var(--bad); }
+    .small{
+      color:var(--muted);
+      font-size:14px;
+    }
+    .sticky{
+      position:sticky;
+      top:0;
+      background:linear-gradient(to bottom, rgba(244,246,248,.98), rgba(244,246,248,.92));
+      padding:12px 0 8px;
+      z-index:10;
+      backdrop-filter: blur(4px);
+    }
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:16px;
+    }
+    .hidden{ display:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="sticky">
+      <h1>Quiz SQL – 100 pytań</h1>
+      <p class="sub">Jedno pytanie na raz. Zaznacz odpowiedź, kliknij „Sprawdź”, a potem przejdź dalej.</p>
+
+      <div class="topbar">
+        <div class="stats" id="result">Wynik: 0 / 100</div>
+        <div class="stats" id="progress">Pytanie: 1 / 100</div>
+      </div>
+    </div>
+
+    <form id="quiz">
+      <section class="question">
+        <p class="qtitle" id="question-text"></p>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="controls">
+          <button type="button" id="check-btn" onclick="checkAnswer()">Sprawdź</button>
+          <button type="button" id="next-btn" class="secondary hidden" onclick="nextQuestion()">Następne pytanie</button>
+          <button type="button" id="restart-btn" class="secondary hidden" onclick="restartQuiz()">Zacznij od nowa</button>
+        </div>
+      </section>
+    </form>
+  </div>
+
+  <script>
+    const quizData = [
+  {
+    "q": "1. Do której grupy poleceń zalicza się instrukcja ALTER, jeśli modyfikuje strukturę tabeli?",
+    "options": [
+      "DML",
+      "DQL",
+      "DDL",
+      "DCL"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "2. Który podjęzyk SQL odpowiada za definiowanie zapytań i zawiera polecenie SELECT?",
+    "options": [
+      "DML",
+      "DQL",
+      "DDL",
+      "DCL"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "3. Jaki jest maksymalny dopuszczalny limit znaków dla identyfikatora obiektu w MySQL?",
+    "options": [
+      "32 znaki",
+      "64 znaki",
+      "128 znaków",
+      "256 znaków"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "4. Który z poniższych znaków specjalnych nie może wchodzić w skład poprawnego identyfikatora?",
+    "options": [
+      "@",
+      "$",
+      "#",
+      "&"
+    ],
+    "answer": 3
+  },
+  {
+    "q": "5. Co określa pojęcie „literał” w kontekście zapytania SQL?",
+    "options": [
+      "Nazwę unikalnej kolumny systemowej",
+      "Stałą, dosłowną wartość wpisaną bezpośrednio w kodzie",
+      "Dowolną zmienną przekazywaną przez aplikację zewnętrzną",
+      "Funkcję systemową zwracającą bieżący czas"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "6. W jaki sposób należy poprawnie zapisać literał tekstowy w składni SQL?",
+    "options": [
+      "W podwójnych cudzysłowach \"tekst\"",
+      "W pojedynczych apostrofach 'tekst'",
+      "Bez żadnych znaczników, bezpośrednio po znaku =",
+      "W nawiasach kwadratowych [tekst]"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "7. Jak w zapytaniu SQL traktowane są literały liczbowe?",
+    "options": [
+      "Muszą być ujęte w apostrofy",
+      "Są zapisywane bez cudzysłowów ani apostrofów",
+      "Wymagają prefiksu num: przed cyfrą",
+      "Zawsze wymagają kropek jako separatorów tysięcy"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "8. Czym różni się instrukcja od klauzuli w budowie zapytania SQL?",
+    "options": [
+      "Instrukcja ustala działanie, a klauzula określa warunki i ograniczenia",
+      "Klauzula to całe zapytanie, a instrukcja to pojedyncze słowo kluczowe",
+      "Instrukcja działa na tabelach, a klauzula wyłącznie na bazach danych",
+      "Nie ma między nimi żadnej różnicy terminologicznej"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "9. Jak kończy się każde standardowe polecenie (instrukcja) w języku SQL?",
+    "options": [
+      "Kropką",
+      "Przecinkiem",
+      "Średnikiem",
+      "Znakiem nowej linii"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "10. Który podjęzyk SQL jest wykorzystywany głównie przez administratorów do zarządzania uprawnieniami?",
+    "options": [
+      "DDL",
+      "DQL",
+      "DML",
+      "DCL"
+    ],
+    "answer": 3
+  },
+  {
+    "q": "11. Czy identyfikator w SQL może zaczynać się od cyfry?",
+    "options": [
+      "Tak, jeśli nazwa zawiera znak $",
+      "Nie, musi zaczynać się od litery",
+      "Tak, ale tylko w tabelach tymczasowych",
+      "Tak, o ile nie zawiera spacji"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "12. Co się stanie, jeśli jako identyfikatora kolumny użyjesz zastrzeżonego słowa kluczowego (np. SELECT) bez dodatkowych oznaczeń?",
+    "options": [
+      "Baza automatycznie zmieni nazwę kolumny",
+      "Zapytanie wygeneruje błąd składniowy",
+      "Nazwa zostanie zaakceptowana, ale zignorowana przy wyszukiwaniu",
+      "Kolumna zostanie utworzona jako ukryta"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "13. Do jakiej kategorii pojęć składniowych zaliczamy symbole takie jak <, >, =?",
+    "options": [
+      "Identyfikatory",
+      "Literały",
+      "Operatory",
+      "Klauzule"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "14. Co oznacza literał NULL w bazach danych?",
+    "options": [
+      "Wartość liczbową zero",
+      "Pusty ciąg znaków ''",
+      "Brak wartości lub dane nieznane",
+      "Błąd logiczny zapytania"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "15. Które polecenie służy do usuwania całych obiektów (np. tabeli lub bazy danych) ze struktury?",
+    "options": [
+      "DELETE",
+      "DROP",
+      "TRUNCATE",
+      "REMOVE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "16. Który operator służy do sprawdzania, czy wartości w dwóch kolumnach są od siebie różne?",
+    "options": [
+      "IS NOT",
+      "><",
+      "NOT =",
+      null
+    ],
+    "answer": 0
+  },
+  {
+    "q": "17. Jak działa operator logiczny AND przy łączeniu dwóch warunków?",
+    "options": [
+      "Zwraca prawdę, jeśli przynajmniej jeden warunek jest spełniony",
+      "Zwraca prawdę tylko wtedy, gdy oba warunki są prawdziwe",
+      "Zwraca prawdę, jeśli żaden warunek nie jest spełniony",
+      "Odwraca wartość logiczną pierwszego warunku"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "18. Jaki operator pozwala określić zamknięty zakres wartości (włącznie z krańcowymi)?",
+    "options": [
+      "IN",
+      "LIKE",
+      "BETWEEN ... AND ...",
+      "WITHIN"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "19. Który operator logiczny służy do zaprzeczenia warunku?",
+    "options": [
+      "OR",
+      "NOT",
+      "XOR",
+      "FALSE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "20. Jaki operator arytmetyczny pozwala wyznaczyć resztę z dzielenia dwóch liczb?",
+    "options": [
+      "/",
+      "DIV",
+      "%",
+      "^"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "21. Do czego służy operator IN (...) w klauzuli WHERE?",
+    "options": [
+      "Do wyszukiwania ciągów tekstowych o zmiennej długości",
+      "Do określenia zamkniętego zbioru dopuszczalnych wartości",
+      "Do sprawdzania, czy kolumna zawiera wartości typu NULL",
+      "Do łączenia wyników dwóch różnych tabel"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "22. Jaki operator znakowy służy do zastąpienia dokładnie jednego dowolnego znaku we wzorcu tekstowym?",
+    "options": [
+      "%",
+      "*",
+      "_",
+      "?"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "23. Co oznacza znak % w masce operatora LIKE 'A%'?",
+    "options": [
+      "Tekst musi kończyć się znakiem procenta",
+      "Zastępuje zero lub więcej dowolnych znaków",
+      "Zastępuje dokładnie jeden znak numeryczny",
+      "Wymusza konwersję tekstu na format liczbowy"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "24. Czym jest operacja konkatenacji tekstu oznaczana w niektórych dialektach operatorem +?",
+    "options": [
+      "Dzieleniem tekstu na mniejsze fragmenty",
+      "Łączeniem dwóch lub więcej ciągów w jeden dłuższy element",
+      "Usuwaniem znaków niedrukowalnych z łańcucha",
+      "Szyfrowaniem danych znakowych"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "25. Jaki będzie równoważny zapis warunku WHERE cena >= 100 AND cena <= 130 przy użyciu innego operatora?",
+    "options": [
+      "WHERE cena IN (100, 130)",
+      "WHERE cena BETWEEN 100 AND 130",
+      "WHERE cena LIKE '1[0-3]0'",
+      "WHERE EXISTS (100, 130)"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "26. Przez jaki operator można zastąpić działanie operatora IN (2, 3) w warunku WHERE kategoria_id IN (2, 3)?",
+    "options": [
+      "Przez operator AND",
+      "Przez operator OR",
+      "Przez operator NOT",
+      "Przez operator BETWEEN"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "27. Którego operatora należy użyć, aby sprawdzić, czy rekord posiada przypisaną wartość w kolumnie telefon?",
+    "options": [
+      "WHERE telefon != NULL",
+      "WHERE telefon IS NOT NULL",
+      "WHERE telefon NOT LIKE ''",
+      "WHERE telefon EXISTS"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "28. Jaki wynik da wyrażenie cena = NULL w klauzuli WHERE?",
+    "options": [
+      "Zwróci rekordy, gdzie cena jest pusta",
+      "Zwróci błąd kompilacji zapytania",
+      "Zawsze zwróci wartość fałsz (brak rekordów)",
+      "Zwróci rekordy, gdzie cena wynosi 0"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "29. Jak zmodyfikować warunek WHERE kraj = 'Niemcy', aby uzyskać rekordy ze wszystkich innych państw?",
+    "options": [
+      "WHERE kraj NOT = 'Niemcy'",
+      "WHERE NOT kraj = 'Niemcy'",
+      "WHERE kraj IS NOT 'Niemcy'",
+      "WHERE kraj IN (NOT 'Niemcy')"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "30. Co zostanie dopasowane przez wzorzec LIKE '%ek'?",
+    "options": [
+      "Każdy tekst zaczynający się od liter „ek”",
+      "Każdy tekst, który kończy się literami „ek”",
+      "Wyłącznie tekst czteroliterowy z „ek” w środku",
+      "Tekst zawierający tylko litery „e” oraz „k”"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "31. Który operator służy do ograniczenia wyniku zapytania zewnętrznego na podstawie istnienia rekordów w podzapytaniu?",
+    "options": [
+      "DISTINCT",
+      "IN",
+      "EXISTS",
+      "BETWEEN"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "32. Do jakiej grupy operatorów zaliczamy znaki +, -, *, /?",
+    "options": [
+      "Porównania",
+      "Logiczne",
+      "Arytmetyczne",
+      "Specjalne"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "33. Który operator logiczny wymaga spełnienia tylko jednego z podanych warunków, aby cały warunek był prawdziwy?",
+    "options": [
+      "AND",
+      "OR",
+      "NOT",
+      "XOR"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "34. Jaki wzorzec w operatorze LIKE znajdzie nazwisko rozpoczynające się na literę „W”?",
+    "options": [
+      "'%W'",
+      "'W_'",
+      "'W%'",
+      "'%W%'"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "35. Co oznacza zapis WHERE nazwisko NOT LIKE 'W%'?",
+    "options": [
+      "Wyszukanie nazwisk, które nie zawierają litery „W”",
+      "Wyszukanie nazwisk, które nie zaczynają się od litery „W”",
+      "Wyszukanie nazwisk kończących się na literę „W”",
+      "Wykluczenie nazwisk o długości jednego znaku"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "36. Jaka jest główna różnica między typem danych CHAR(Length) a VARCHAR(Length)?",
+    "options": [
+      "CHAR przechowuje tylko liczby, a VARCHAR tekst",
+      "CHAR ma stałą długość pola, a VARCHAR zmienną długość pola",
+      "VARCHAR nie pozwala na przechowywanie polskich znaków",
+      "CHAR ma maksymalny limit do 65 535 znaków"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "37. Jaka jest maksymalna liczba znaków, którą może pomieścić typ danych CHAR?",
+    "options": [
+      "45 znaków",
+      "128 znaków",
+      "255 znaków",
+      "1024 znaki"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "38. Który typ danych tekstowych pozwala na zapisanie najdłuższego ciągu znaków (do ponad 4 miliardów)?",
+    "options": [
+      "TINYTEXT",
+      "TEXT",
+      "MEDIUMTEXT",
+      "LONGTEXT"
+    ],
+    "answer": 3
+  },
+  {
+    "q": "39. Jaki zakres liczb (dla wartości ze znakiem) obsługuje typ danych TINYINT?",
+    "options": [
+      "od 0 do 255",
+      "od -128 do 127",
+      "od -32 768 do 32 767",
+      "od -2147483648 do 2147483647"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "40. Jaki jest domyślny format zapisu danych dla typu DATE w systemie MySQL?",
+    "options": [
+      "DD-MM-YYYY",
+      "MM-DD-YYYY",
+      "YYYY-MM-DD",
+      "YYYY-DD-MM"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "41. Czym różni się typ danych DATETIME od typu TIME?",
+    "options": [
+      "DATETIME przechowuje datę i czas, a TIME wyłącznie czas (godziny, minuty, sekundy)",
+      "TIME rejestruje strefę czasową, a DATETIME nie",
+      "DATETIME ma format HH:MM:SS, a TIME YYYY-MM-DD",
+      "Nie różnią się niczym, to synonimy"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "42. Do czego służy specjalistyczny typ danych MONEY?",
+    "options": [
+      "Do automatycznego przeliczania kursów walut",
+      "Do przechowywania wartości pieniężnych z dokładnością do 1/10000 jednostki",
+      "Do blokowania wpisów ujemnych w bilansie księgowym",
+      "Do przechowywania wyłącznie liczb całkowitych bez przecinka"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "43. Który typ danych reprezentuje małą liczbę rzeczywistą (zmiennoprzecinkową)?",
+    "options": [
+      "INT",
+      "BIGINT",
+      "FLOAT",
+      "SMALLINT"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "44. Jaki typ danych liczbowych należy wybrać dla kolumny, która musi pomieścić liczby dodatnie do 65 535?",
+    "options": [
+      "TINYINT",
+      "SMALLINT",
+      "INT",
+      "MEDIUMINT"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "45. Jaki maksymalny rozmiar w znakach posiada standardowy typ tekstowy TEXT?",
+    "options": [
+      "255 znaków",
+      "45 000 znaków",
+      "65 535 znaków",
+      "16 777 215 znaków"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "46. Który typ danych całkowitych obsługuje największy zakres liczb (do 9 trylionów na minusie i plusie)?",
+    "options": [
+      "INT",
+      "BIGINT",
+      "MEDIUMINT",
+      "SMALLINT"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "47. Czym charakteryzuje się typ danych DOUBLE?",
+    "options": [
+      "Automatycznie podwaja wpisaną wartość liczbową",
+      "Jest to duża liczba rzeczywista, zmiennoprzecinkowa",
+      "Pozwala na jednoczesne przechowywanie tekstu i liczby",
+      "Służy wyłącznie do zapisu flag logicznych TRUE/FALSE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "48. Co oznacza atrybut Length podawany przy definicji np. VARCHAR(45)?",
+    "options": [
+      "Maksymalną liczbę bajtów na jeden wiersz",
+      "Maksymalną liczbę znaków tekstowych, jakie można zapisać w tej kolumnie",
+      "Liczbę kolumn powiązanych relacją",
+      "Liczbę sekund dla pól typu temporalnego"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "49. Jaki typ tekstowy wybierzesz dla kolumny przechowującej krótkie opisy o maksymalnej długości dokładnie 255 znaków?",
+    "options": [
+      "TINYTEXT",
+      "MEDIUMTEXT",
+      "LONGTEXT",
+      "BIGTEXT"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "50. Jaki zakres wartości dodatnich (unsigned) przyjmuje typ danych TINYINT?",
+    "options": [
+      "od 0 do 127",
+      "od 0 do 255",
+      "od 0 do 65 535",
+      "od 0 do 16 777 215"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "51. Jakie polecenie utworzy bazę danych o nazwie szkola?",
+    "options": [
+      "NEW DATABASE szkola;",
+      "CREATE DATABASE szkola;",
+      "ADD DATABASE szkola;",
+      "START DATABASE szkola;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "52. Do czego służy fraza DEFAULT CHARACTER SET utf8mb4 podczas tworzenia bazy danych?",
+    "options": [
+      "Do wymuszenia bezpiecznego szyfrowania haseł",
+      "Do ustawienia domyślnego kodowania znaków (np. dla poprawnych polskich znaków)",
+      "Do ograniczenia rozmiaru bazy danych na dysku",
+      "Do zablokowania dostępu użytkownikom zewnętrznym"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "53. Które polecenie pozwala zobaczyć listę wszystkich istniejących baz danych na serwerze?",
+    "options": [
+      "SEE DATABASES;",
+      "SHOW DATABASES;",
+      "VIEW DATABASES;",
+      "DISPLAY DATABASES;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "54. Jak brzmi instrukcja wskazująca systemowi, na której bazie danych chcemy wykonywać operacje?",
+    "options": [
+      "OPEN nazwa_bazy;",
+      "SELECT nazwa_bazy;",
+      "USE nazwa_bazy;",
+      "CONNECT nazwa_bazy;"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "55. Od jakich tabel zaleca się rozpoczynanie procesu tworzenia struktury bazy danych według diagramu ERD?",
+    "options": [
+      "Od tabel najbardziej wewnętrznych (korzeni), zawierających najwięcej kluczy obcych",
+      "Od tabel najbardziej brzegowych (liści), które nie zawierają kluczy obcych",
+      "Od tabel, które mają najdłuższe nazwy identyfikatorów",
+      "Kolejność tworzenia tabel nie ma żadnego znaczenia technicznego"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "56. Którego słowa kluczowego użyjesz w instrukcji CREATE TABLE, aby kolumna automatycznie generowała kolejną liczbę całkowitą przy nowym rekordzie?",
+    "options": [
+      "NEXT_VALUE",
+      "AUTO_INCREMENT",
+      "SERIAL_NUMBER",
+      "IDENTITY_START"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "57. Co oznacza wymóg NOT NULL dopisany do definicji kolumny?",
+    "options": [
+      "Kolumna musi zawierać wyłącznie cyfry",
+      "Kolumna nie może być pusta podczas dodawania rekordu",
+      "Kolumna automatycznie wstawi wartość zero, jeśli użytkownik nic nie wpisze",
+      "Wartości w tej kolumnie muszą być unikalne w skali całej tabeli"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "58. Jak zmienić nazwę istniejącej tabeli pasazer na pasazerowie za pomocą polecenia ALTER TABLE?",
+    "options": [
+      "ALTER TABLE pasazer CHANGE TO pasazerowie;",
+      "ALTER TABLE pasazer RENAME TO pasazerowie;",
+      "ALTER TABLE pasazer MODIFY NAME pasazerowie;",
+      "ALTER TABLE pasazer UPDATE NAME TO pasazerowie;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "59. Jak brzmi poprawna składnia dodania nowej kolumny wiek typu int do tabeli pasazer?",
+    "options": [
+      "ALTER TABLE pasazer ADD wiek int;",
+      "ALTER TABLE pasazer INSERT wiek int;",
+      "UPDATE TABLE pasazer ADD COLUMN wiek int;",
+      "ALTER TABLE pasazer MODIFY ADD wiek int;"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "60. Za pomocą której opcji polecenia ALTER TABLE zmienisz parametry kolumny (np. zwiększenie długości tekstu w plec do 10 znaków)?",
+    "options": [
+      "CHANGE",
+      "MODIFY",
+      "RENAME",
+      "UPDATE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "61. Czym różni się opcja CHANGE od MODIFY w poleceniu ALTER TABLE?",
+    "options": [
+      "CHANGE usuwa kolumnę, a MODIFY dodaje nową",
+      "CHANGE pozwala na zmianę nazwy kolumny oraz jej typu, a MODIFY zmienia tylko parametry bez zmiany nazwy",
+      "Nie ma różnicy, są to instrukcje w pełni zamienne",
+      "MODIFY służy do tabel, a CHANGE do baz danych"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "62. Jak zmienić nazwę kolumny wiek na ilelat (typ INT) w tabeli pasazer?",
+    "options": [
+      "ALTER TABLE pasazer RENAME COLUMN wiek TO ilelat;",
+      "ALTER TABLE pasazer CHANGE wiek ilelat INT;",
+      "ALTER TABLE pasazer MODIFY wiek COLUMN ilelat INT;",
+      "ALTER TABLE pasazer UPDATE wiek TO ilelat INT;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "63. Które polecenie usunie fizycznie kolumnę ilelat ze struktury tabeli pasazer?",
+    "options": [
+      "ALTER TABLE pasazer DELETE COLUMN ilelat;",
+      "ALTER TABLE pasazer DROP COLUMN ilelat;",
+      "ALTER TABLE pasazer REMOVE COLUMN ilelat;",
+      "DROP COLUMN ilelat FROM pasazer;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "64. Co robi polecenie ALTER TABLE adres DROP PRIMARY KEY;?",
+    "options": [
+      "Usuwa z tabeli kolumnę będącą kluczem głównym",
+      "Usuwa status klucza głównego z kolumny, ale sama kolumna i dane pozostają",
+      "Usuwa całą tabelę wraz z relacjami",
+      "Zeruje wartości w kolumnie klucza głównego"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "65. Jak dodać klucz główny na istniejącej kolumnie id w tabeli adres?",
+    "options": [
+      "ALTER TABLE adres ADD PRIMARY KEY (id);",
+      "ALTER TABLE adres SET PRIMARY KEY = id;",
+      "ALTER TABLE adres MODIFY id PRIMARY KEY;",
+      "CREATE PRIMARY KEY ON adres(id);"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "66. Jak sprawdzić dokładną strukturę i kod SQL, jaki został użyty do utworzenia tabeli pasazer?",
+    "options": [
+      "SHOW TABLES pasazer;",
+      "SHOW CREATE TABLE pasazer;",
+      "VIEW STRUCTURE pasazer;",
+      "EXPLAIN TABLE pasazer;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "67. Co wymusza słowo kluczowe UNIQUE dopisane przy definicji kolumny?",
+    "options": [
+      "Automatyczne uzupełnianie wartościami losowymi",
+      "Zakaz wprowadzania powtarzających się (duplikowanych) wartości do tej kolumny",
+      "Ukrycie zawartości przed użytkownikami bez roli administratora",
+      "Wymóg wprowadzania wyłącznie unikalnych znaków specjalnych"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "68. Jakie polecenie pozwala zobaczyć listę wszystkich tabel w aktualnie wybranej bazie danych?",
+    "options": [
+      "SEE TABLES;",
+      "SHOW TABLES;",
+      "LIST TABLES;",
+      "DISPLAY TABLES;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "69. Co stanie się, jeśli wykonasz operację CONVERT TO CHARACTER SET utf8 za pomocą ALTER TABLE?",
+    "options": [
+      "Tabela zostanie zablokowana do edycji",
+      "Wszystkie znaki w tabeli zostaną przekonwertowane na wskazane kodowanie znaków",
+      "Wszystkie dane tekstowe zostaną usunięte",
+      "Liczby zostaną zamienione na format szesnastkowy"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "70. Czy w nazwach tabel można używać spacji i polskich znaków według dobrych praktyk IT?",
+    "options": [
+      "Tak, o ile nazwa zaczyna się od wielkiej litery",
+      "Nie, należy używać małych liter, bez spacji i bez polskich znaków",
+      "Tak, kosztem dłuższego czasu wykonywania zapytań",
+      "Polskie znaki są dozwolone, ale spacje są kategorycznie zabronione"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "71. Które polecenie służy do wstawiania nowych rekordów (wierszy) do tabeli?",
+    "options": [
+      "UPDATE",
+      "ADD ROW",
+      "INSERT INTO",
+      "LOAD DATA"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "72. Jakie są dwa podstawowe sposoby użycia polecenia INSERT INTO?",
+    "options": [
+      "Z podaniem nazw konkretnych kolumn lub bez ich podawania (ze wszystkimi wartościami)",
+      "Bezpośrednio do tabeli lub za pośrednictwem widoku systemowego",
+      "Z automatycznym szyfrowaniem lub bez szyfrowania",
+      "Jednowierszowo lub wyłącznie za pomocą plików zewnętrznych"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "73. Co należy podać w sekcji VALUES dla kolumny z atrybutem AUTO_INCREMENT, jeśli nie definiujemy listy kolumn w INSERT INTO?",
+    "options": [
+      "Dowolną losową liczbę całkowitą",
+      "Słowo kluczowe NULL lub DEFAULT",
+      "Liczbę -1",
+      "Pozostawić puste miejsce bez żadnego znaku między przecinkami"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "74. Jakie słowo kluczowe jest nieodłącznym elementem instrukcji UPDATE i służy do wskazania, które kolumny i jakie wartości chcemy zmienić?",
+    "options": [
+      "WHERE",
+      "SET",
+      "VALUES",
+      "FROM"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "75. Co się stanie, jeśli wykonasz polecenie UPDATE pracownicy SET imie = 'Witold'; bez klauzuli WHERE?",
+    "options": [
+      "Baza danych zgłosi błąd i cofnie operację",
+      "Zmienione zostanie imię tylko pierwszego pracownika w tabeli",
+      "Imię wszystkich pracowników w całej tabeli zostanie zmienione na 'Witold'",
+      "Żaden rekord nie ulegnie zmianie, ponieważ klauzula WHERE jest obowiązkowa"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "76. Do czego służy instrukcja DELETE FROM?",
+    "options": [
+      "Do usuwania kolumn z tabeli",
+      "Do usuwania konkretnych wierszy (rekordów) z tabeli",
+      "Do kasowania całej bazy danych wraz z zawartością",
+      "Do usuwania uprawnień użytkowników"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "77. Czy po wykonaniu operacji DELETE FROM pracownicy; struktura tabeli (kolumny, indeksy) zostaje zachowana?",
+    "options": [
+      "Nie, tabela całkowicie znika z bazy danych",
+      "Tak, tabela pozostaje w bazie, ale jest całkowicie pusta",
+      "Tak, ale tabela zmienia nazwę na tymczasową",
+      "Nie, usuwane są tylko kolumny tekstowe"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "78. Jakie polecenie pozwala na natychmiastowe opróżnienie tabeli z danych z jednoczesnym resetowaniem licznika AUTO_INCREMENT do wartości 1?",
+    "options": [
+      "DELETE FROM",
+      "DROP TABLE",
+      "TRUNCATE TABLE",
+      "CLEAR TABLE"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "79. Jaka jest różnica w działaniu kolejnych wpisów po użyciu DELETE a TRUNCATE na tabeli z automatycznym licznikiem ID?",
+    "options": [
+      "Po DELETE licznik startuje od 1, po TRUNCATE kontynuuje sekwencję",
+      "Po DELETE licznik kontynuuje sekwencję, po TRUNCATE startuje od nowa (od 1)",
+      "Oba polecenia działają identycznie i kontynuują sekwencję",
+      "Żadne z poleceń nie pozwala na ponowne dodawanie rekordów"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "80. Czy w jednym poleceniu INSERT INTO można wstawić więcej niż jeden rekord (wiersz)?",
+    "options": [
+      "Nie, jedno polecenie INSERT może dodać tylko jeden wiersz",
+      "Tak, oddzielając kolejne zestawy wartości w nawiasach za pomocą przecinka",
+      "Tak, ale tylko przy użyciu podzapytania SELECT",
+      "Tak, o ile tabela nie posiada klucza głównego"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "81. Co oznacza sytuacja, w której próba wykonania INSERT kończy się błędem z komunikatem o braku zdefiniowanej wartości domyślnej (Default value)?",
+    "options": [
+      "Kolumna ma warunek NOT NULL, nie ma wartości domyślnej, a użytkownik pominął ją w zapytaniu",
+      "Tabela jest przepełniona i nie przyjmuje nowych danych",
+      "Zapomniano dopisać słowa kluczowego VALUES",
+      "Klucz główny został zduplikowany"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "82. Jak brzmi poprawne zapytanie modyfikujące stanowisko na 'Belfer' tylko dla rekordów, gdzie aktualne stanowisko to 'Nauczyciel'?",
+    "options": [
+      "UPDATE pracownicy SET stanowisko = 'Belfer' WHERE stanowisko = 'Nauczyciel';",
+      "ALTER TABLE pracownicy MODIFY stanowisko = 'Belfer' WHERE stanowisko = 'Nauczyciel';",
+      "INSERT INTO pracownicy (stanowisko) VALUES ('Belfer') WHERE stanowisko = 'Nauczyciel';",
+      "UPDATE pracownicy WHERE stanowisko = 'Nauczyciel' SET stanowisko = 'Belfer';"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "83. Jak usunąć z tabeli pracownicy wyłącznie osobę, której id wynosi 6?",
+    "options": [
+      "DROP RECORD WHERE id = 6 FROM pracownicy;",
+      "DELETE FROM pracownicy WHERE id = 6;",
+      "REMOVE FROM pracownicy WHERE id = 6;",
+      "DELETE id = 6 FROM pracownicy;"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "84. Które słowa kluczowe są wymagane do poprawnego skonstruowania instrukcji usuwania rekordów spełniających dany warunek?",
+    "options": [
+      "REMOVE FROM ... IF ...",
+      "DELETE FROM ... WHERE ...",
+      "DROP ROWS ... HAVING ...",
+      "CLEAN TABLE ... MATCHING ..."
+    ],
+    "answer": 1
+  },
+  {
+    "q": "85. Co się stanie, jeśli spróbujesz wstawić rekord do tabeli połączonej relacją (posiadającej klucz obcy), podając w tym kluczu wartość, która nie istnieje w tabeli głównej?",
+    "options": [
+      "Rekord zostanie dodany, a w tabeli głównej automatycznie wygeneruje się nowy wiersz",
+      "Baza danych zablokuje operację i zwróci błąd naruszenia spójności danych (klucza obcego)",
+      "Wartość klucza obcego zostanie automatycznie zamieniona na 0",
+      "Zapytanie wykona się pomyślnie, ale kolumna klucza obcego otrzyma wartość NULL"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "86. Do czego służy symbol * umieszczony bezpośrednio po słowie SELECT?",
+    "options": [
+      "Do mnożenia wartości liczbowych w wierszach",
+      "Do wyznaczania unikalnych rekordów",
+      "Do nakazania bazie wyświetlenia wszystkich kolumn z danej tabeli",
+      "Do sortowania wyników w sposób losowy"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "87. Która klauzula służy do sortowania wyników zapytania?",
+    "options": [
+      "GROUP BY",
+      "ORDER BY",
+      "SORT BY",
+      "ALIGN BY"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "88. Co oznacza skrót DESC dopisany przy klauzuli ORDER BY cena?",
+    "options": [
+      "Sortowanie wyników w porządku rosnącym",
+      "Sortowanie wyników w porządku malejącym",
+      "Zaokrąglenie ceny do liczb całkowitych",
+      "Ukrycie kolumny cena w widoku końcowym"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "89. Jakiej funkcji należy użyć, aby zaokrąglić cenę do jednego miejsca po przecinku?",
+    "options": [
+      "ROUND(cena, 1)",
+      "CEIL(cena, 1)",
+      "FLOOR(cena, 1)",
+      "COUNT(cena, 1)"
+    ],
+    "answer": 0
+  },
+  {
+    "q": "90. W jaki sposób tworzy się alias (nową, tymczasową nazwę) dla kolumny wynikowej w zapytaniu?",
+    "options": [
+      "Za pomocą słowa kluczowego NEW",
+      "Za pomocą słowa kluczowego AS",
+      "Umieszczając nową nazwę w nawiasach okrągłych przed oryginalną kolumną",
+      "Poprzez użycie operatora ->"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "91. Jaka funkcja pozwala połączyć wartości z dwóch kolumn (np. imię i nazwisko) w jedną kolumnę tekstową?",
+    "options": [
+      "SUM",
+      "CONCAT",
+      "JOIN",
+      "MERGE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "92. Która klauzula odpowiada za ograniczenie liczby zwracanych wierszy (np. wyświetlenie tylko pierwszych 5 lub 10 rekordów)?",
+    "options": [
+      "WHERE",
+      "LIMIT",
+      "GROUP BY",
+      "HAVING"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "93. Do czego służy funkcja agregująca COUNT(DISTINCT autor)?",
+    "options": [
+      "Do zsumowania cen wszystkich książek danego autora",
+      "Do obliczenia liczby wszystkich wierszy w tabeli",
+      "Do wyznaczenia liczby unikalnych (niepowtarzających się) autorów w bazie danych",
+      "Do sprawdzenia, który autor napisał najwięcej książek"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "94. Jak zachowa się funkcja AVG(cena), jeśli w tabeli znajduje się 5 książek z cenami oraz 1 książka z ceną NULL?",
+    "options": [
+      "Zwróci błąd, ponieważ nie potrafi obliczyć średniej z wartością NULL",
+      "Obliczy średnią, dzieląc sumę cen przez 6 wierszy",
+      "Całkowicie zignoruje wiersz z wartością NULL i obliczy średnią dla 5 książek (dzieląc sumę przez 5)",
+      "Zwróci wynik 0"
+    ],
+    "answer": 2
+  },
+  {
+    "q": "95. Która klauzula służy do grupowania wierszy posiadających te same wartości w określonych kolumnach?",
+    "options": [
+      "ORDER BY",
+      "GROUP BY",
+      "JOIN",
+      "WHERE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "96. Do czego służy klauzula FROM w zapytaniu SELECT?",
+    "options": [
+      "Do określenia warunków filtrowania danych",
+      "Do wskazania tabeli lub tabel źródłowych, z których pobieramy dane",
+      "Do definiowania aliasów kolumn",
+      "Do wskazania bazy docelowej, do której eksportujemy wynik"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "97. Jakie słowo kluczowe pozwala na fizyczne połączenie danych z dwóch lub więcej tabel na podstawie wspólnego klucza?",
+    "options": [
+      "GROUP BY",
+      "JOIN",
+      "UNION",
+      "COMBINE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "98. Jaka jest poprawna kolejność podstawowych klauzul w zapytaniu SQL?",
+    "options": [
+      "SELECT -> WHERE -> FROM -> ORDER BY",
+      "SELECT -> FROM -> WHERE -> ORDER BY",
+      "FROM -> SELECT -> WHERE -> ORDER BY",
+      "SELECT -> FROM -> ORDER BY -> WHERE"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "99. Co zostanie wyświetlone w wyniku zapytania SELECT DISTINCT miejscowosc FROM klient;?",
+    "options": [
+      "Lista wszystkich klientów wraz z ich miejscowościami",
+      "Niepowtarzająca się lista miast, w których mieszkają klienci (bez duplikatów)",
+      "Liczba miast w bazie danych",
+      "Miasta posortowane od najmniejszego do największego"
+    ],
+    "answer": 1
+  },
+  {
+    "q": "100. Jakiej frazy użyjesz w klauzuli WHERE, aby przefiltrować zamówienia złożone w całym roku 2023 (od 2023-01-01 do 2023-12-31)?",
+    "options": [
+      "WHERE dataZamow LIKE '2023%'",
+      "WHERE dataZamow BETWEEN '2023-01-01' AND '2023-12-31'",
+      "WHERE dataZamow IN ('2023')",
+      "Zarówno odpowiedź A, jak i B są poprawne i dadzą oczekiwany rezultat w zależności od typu pola"
+    ],
+    "answer": 3
+  }
+];
+
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const questionText = document.getElementById("question-text");
+    const optionsBox = document.getElementById("options");
+    const feedback = document.getElementById("feedback");
+    const resultBox = document.getElementById("result");
+    const progressBox = document.getElementById("progress");
+    const checkBtn = document.getElementById("check-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const restartBtn = document.getElementById("restart-btn");
+
+    function renderQuestion() {
+      const item = quizData[currentIndex];
+      questionText.textContent = item.q;
+      progressBox.textContent = `Pytanie: ${currentIndex + 1} / ${quizData.length}`;
+
+      optionsBox.innerHTML = item.options.map((opt, j) => `
+        <label class="opt">
+          <input type="radio" name="answer" value="${j}">
+          ${opt}
+        </label>
+      `).join("");
+
+      feedback.style.display = "none";
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      checkBtn.classList.remove("hidden");
+      nextBtn.classList.add("hidden");
+      answered = false;
+    }
+
+    function getSelectedAnswer() {
+      const selected = document.querySelector('input[name="answer"]:checked');
+      return selected ? Number(selected.value) : null;
+    }
+
+    function disableOptions() {
+      document.querySelectorAll('input[name="answer"]').forEach(el => el.disabled = true);
+    }
+
+    function checkAnswer() {
+      if (answered) return;
+
+      const selected = getSelectedAnswer();
+      const item = quizData[currentIndex];
+
+      if (selected === null) {
+        feedback.style.display = "block";
+        feedback.className = "feedback bad";
+        feedback.textContent = "Zaznacz odpowiedź przed sprawdzeniem.";
+        return;
+      }
+
+      answered = true;
+      disableOptions();
+      checkBtn.classList.add("hidden");
+      nextBtn.classList.remove("hidden");
+
+      if (selected === item.answer) {
+        score++;
+        feedback.style.display = "block";
+        feedback.className = "feedback good";
+        feedback.textContent = "Poprawna odpowiedź.";
+      } else {
+        feedback.style.display = "block";
+        feedback.className = "feedback bad";
+        feedback.textContent = `Błędnie. Poprawna odpowiedź: ${item.options[item.answer]}`;
+      }
+
+      resultBox.textContent = `Wynik: ${score} / ${quizData.length}`;
+    }
+
+    function nextQuestion() {
+      if (!answered) return;
+
+      currentIndex++;
+      if (currentIndex >= quizData.length) {
+        questionText.textContent = "Koniec quizu.";
+        optionsBox.innerHTML = "";
+        feedback.style.display = "block";
+        feedback.className = "feedback good";
+        feedback.textContent = `Twój wynik końcowy: ${score} / ${quizData.length}`;
+        progressBox.textContent = "Zakończono";
+        checkBtn.classList.add("hidden");
+        nextBtn.classList.add("hidden");
+        restartBtn.classList.remove("hidden");
+        return;
+      }
+
+      renderQuestion();
+    }
+
+    function restartQuiz() {
+      currentIndex = 0;
+      score = 0;
+      resultBox.textContent = `Wynik: 0 / ${quizData.length}`;
+      restartBtn.classList.add("hidden");
+      renderQuestion();
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
